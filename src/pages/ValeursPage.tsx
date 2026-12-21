@@ -43,8 +43,8 @@ export default function ValeursPage() {
               download
               className="font-mono text-xs px-5 py-3 transition-all duration-300 hover:bg-[#50e3c2] hover:text-black"
               style={{
-                color: "#50e3c2",
-                border: "1px solid rgba(80,227,194,0.35)",
+                color: "#d4e350",
+                border: "1px solid rgba(212, 227, 80, 0.35)",
                 letterSpacing: "0.15em",
               }}
             >

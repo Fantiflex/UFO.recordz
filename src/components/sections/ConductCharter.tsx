@@ -116,19 +116,6 @@ function ConductCharter() {
             </p>
           </div>
 
-          
-
-          <p
-            className="font-condensed text-2xl md:text-3xl"
-            style={{
-              fontWeight: 700,
-              color: "#c1e350",
-              letterSpacing: "0.03em",
-            }}
-          >
-            CONSENTEMENT · RESPECT · ATTENTION AUX AUTRES
-          </p>
-
           <div
             className="pt-8 mt-2"
             style={{

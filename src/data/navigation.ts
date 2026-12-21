@@ -1,9 +1,5 @@
 export const NAV_LINKS = [
-  {
-    label: "UFO.recordz",
-    value: "ufo-recordz",
-    path: "/ufo-recordz",
-  },
+
   {
     label: "SoundSystem",
     value: "soundsystem",

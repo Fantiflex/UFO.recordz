@@ -6,7 +6,6 @@ export default function Contact() {
       id="contact"
       className="py-24 px-6 md:px-12 lg:px-24 max-w-6xl mx-auto"
     >
-      <SectionHeader label="CONTACT" title="NOUS CONTACTER" />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
         <div>
@@ -18,7 +17,7 @@ export default function Contact() {
             }}
           >
             Une question, une proposition, un booking ou envie de travailler
-            avec UFO.recordz ? Contacte-nous.
+            avec UFO.recordz ? 
           </p>
         </div>
 

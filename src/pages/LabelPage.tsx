@@ -50,7 +50,7 @@ function LabelPage() {
 
   return (
     <section className="py-24 px-6 md:px-12 lg:px-24 max-w-6xl mx-auto">
-      <SectionHeader label="ABOUT" title="THE LABEL" />
+      <SectionHeader label="À propos" title="LE LABEL" />
 
       {/* Texte + contacts */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-start">
@@ -73,7 +73,7 @@ function LabelPage() {
 
           <div className="mt-12 grid grid-cols-3 gap-8">
             {[
-              ["81", "SINGLE RELEASES"],
+              ["88", "SINGLE RELEASES"],
               ["6", "VA RELEASES"],
               ["5", "EPs RELEASES"],
             ].map(([num, label]) => (

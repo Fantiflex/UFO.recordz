@@ -8,7 +8,6 @@ const partners = [
 
   { name: "Gif-sur-Yvette", image: "/GifSurYvette.png" },
 
-  { name: "Manifestive", image: "/Manifestive.jpg" },
   { name: "LeChinois", image: "/LeChinois.jpg" },
   { name: "Versailles", image: "/Versailles.jpeg" },
 ];

@@ -1,76 +1,82 @@
-import SectionHeader from "../ui/SectionHeader";
+import SoundManifestive from "../../data/images/ufo-recordz/SoundManifestive.jpg";
+import SDRAVEfoule from "../../data/images/ufo-recordz/SDRAVEfoule.jpg";
+import SDRAVEfoule2 from "../../data/images/ufo-recordz/SDRAVEfoule2.JPG";
+import TerminusFoule from "../../data/images/ufo-recordz/TerminusFoule.JPG";
 
-
-function WhoWeAre() {
+export default function WhoWeAre() {
   return (
     <section className="py-24 px-6 md:px-12 lg:px-24 max-w-6xl mx-auto">
-      <SectionHeader label="À PROPOS" title="NOTRE OBJECTIF?" />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-12 lg:gap-20 items-start">
-        
-        {/* Left statement */}
-        <div>
-          <p
-            className="font-condensed uppercase"
-            style={{
-              fontSize: "clamp(2.4rem, 6vw, 5.5rem)",
-              lineHeight: 0.92,
-              fontWeight: 800,
-              letterSpacing: "-0.02em",
-              color: "#e4e4e2",
-            }}
-          >
-            VOUS FAIRE
-            <br />
-            <span style={{ color: "#f4f445" }}>
-              DANSER.
-            </span>
-          </p>
+      {/* INTRO */}
+      <div className="mb-16">
+        <p
+          className="font-mono text-xs uppercase mb-5 tracking-[0.3em]"
+          style={{ color: "rgba(240, 255, 76, 0.55)" }}
+        >
+          À propos
+        </p>
 
-          <div
-            className="mt-8"
-            style={{
-              width: 60,
-              height: 1,
-              background: "rgba(188, 227, 80, 0.45)",
-            }}
+        <h2 className="flex flex-wrap gap-x-6 gap-y-2 font-condensed text-5xl md:text-7xl uppercase">
+          <span className="text-[#e4e4e2]">
+            Collectif,
+          </span>
+
+          <span className="text-[#e3de50]">
+            Label,
+          </span>
+
+          <span className="text-[#e4e4e2]">
+            Soundsystem.
+          </span>
+        </h2>
+
+        <div className="mt-6 w-16 h-px bg-[#e3e050]" />
+
+        <p className="mt-8 max-w-2xl font-mono text-sm md:text-base leading-relaxed text-[#e4e4e2]/50">
+          UFO.recordz réunit artistes, organisateur·ices et passionné·es
+          autour d'une même vision : créer des espaces de fête pour toustes,
+          produire de la musique et faire vivre une culture électronique
+          libre, collective et indépendante.
+        </p>
+      </div>
+
+      {/* GALLERY */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+        <div className="md:col-span-2">
+          <img
+            src={SoundManifestive}
+            alt="Soundsystem UFO.recordz à Manifestive"
+            loading="lazy"
+            className="w-full h-full object-cover"
           />
         </div>
 
-        {/* Right content */}
-        <div className="flex flex-col gap-8">
-          <p
-            className="text-base md:text-lg font-light"
-            style={{
-              color: "rgba(228, 228, 226, 0.68)",
-              lineHeight: 1.85,
-            }}
-          >
-            UFO.recordz est une association loi 1901, un collectif et un label
-            indépendant basé à Paris, dédié à la musique tekno, à la fête libre
-            et à la création d’espaces où artistes et publics peuvent se
-            rencontrer autrement.
-          </p>
+        <div className="flex flex-col gap-4">
+          <img
+            src={SDRAVEfoule}
+            alt="Public de SDRAVE"
+            loading="lazy"
+            className="w-full object-cover"
+          />
 
-          <p
-            className="text-base font-light"
-            style={{
-              color: "rgba(228, 228, 226, 0.42)",
-              lineHeight: 1.85,
-            }}
-          >
-            Nous organisons des événements, accompagnons des artistes et
-            développons des projets autour de la tekno et de ses cultures,
-            avec une approche communautaire, indépendante et collaborative.
-            Notre objectif est de mettre en avant la culture free party et les
-            artistes qui la font vivre.
-          </p>
+          <img
+            src={TerminusFoule}
+            alt="Public de Terminus"
+            loading="lazy"
+            className="w-full object-cover"
+          />
 
-          
+          <img
+            src={SDRAVEfoule2}
+            alt="Public de SDRAVE, seconde photographie"
+            loading="lazy"
+            className="w-full object-cover"
+          />
         </div>
+
       </div>
+
     </section>
   );
 }
-
-export default WhoWeAre;

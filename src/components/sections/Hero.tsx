@@ -1,4 +1,4 @@
-import UFOOrb from "../ufo/UFOOrb";
+import UFOTractor from "../ufo/UFOTractor";
 import { Link } from "react-router-dom";
 
 
@@ -25,7 +25,7 @@ function Hero() {
       <div className="relative z-10 flex flex-col items-center text-center gap-6">
         {/* UFO */}
         <div className="animate-fade-in-up">
-          <UFOOrb />
+          <UFOTractor />
         </div>
 
 

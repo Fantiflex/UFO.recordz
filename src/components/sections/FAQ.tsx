@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
-
+import Contact from "./Contact";
 
 const faqs = [
   {
@@ -12,14 +12,14 @@ const faqs = [
     "Consultez ici les instructions.",
   },
   {
-    question: "Comment rejoindre UFO.recordz ?",
-    answer:
-      "Tu peux nous contacter via la page Contact ou directement sur Instagram.",
-  },
-{
     question: "Comment UFO.recordz se finance ?",
     answer:
       "L'association est financée par les revenus générés par les évènements, les streams du label, et les dons de généreux-ses auditeur-ices. Nous ne recevons aucune subvention.",
+  },
+  {
+    question: "Comment nous contacter ?",
+    answer: "",
+    contact: true,
   },
 ];
 
@@ -71,7 +71,9 @@ export default function FAQ() {
             hidden={!isOpen}
             className="pb-6 text-white/65 leading-relaxed max-w-3xl"
             >
-            {index === 0 ? (
+            {faq.contact ? (
+                <Contact />
+            ) : index === 0 ? (
                 <p>
                 Quand nos événements le permettent, l'entrée est gratuite.
                 Sinon, nous nous engageons à vous proposer des tarifs

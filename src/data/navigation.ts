@@ -24,10 +24,5 @@ export const NAV_LINKS = [
     value: "valeurs",
     path: "/valeurs",
   },
-  {
-    label: "Contact",
-    value: "contact",
-    path: "/contact",
-  },
   
 ];

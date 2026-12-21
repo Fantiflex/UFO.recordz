@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
@@ -12,7 +12,7 @@ import FAQ from "./components/sections/FAQ";
 
 import LabelPage from "./pages/LabelPage";
 import ValeursPage from "./pages/ValeursPage";
-import UFORecordzPage from "./pages/UFORecordzPage";
+import LegalPage from "./pages/LegalPage";
 import EventsPage from "./pages/EventsPage";
 import ContactPage from "./pages/ContactPage";
 import ArtistPage from "./pages/ArtistPage";
@@ -45,7 +45,9 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
 
-          <Route path="/ufo-recordz" element={<UFORecordzPage />} />
+          <Route path="/mentions-legales" element={<LegalPage />} />
+
+          <Route path="/ufo-recordz" element={<Navigate to="/" replace />} />
 
           <Route path="/events" element={<EventsPage />} />
           <Route path="/events/:slug" element={<EventDetailPage />} />

@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 const socials = [
   {
     name: "SOUNDCLOUD",
@@ -27,7 +29,7 @@ function Footer() {
             letterSpacing: "0.3em",
           }}
         >
-          RAVE ON ◈
+          À + devant les caissons ◈
         </span>
 
         <span
@@ -58,6 +60,14 @@ function Footer() {
           ))}
         </div>
       </div>
+      <div className="mt-6 flex justify-center">
+      <Link
+        to="/mentions-legales"
+        className="font-mono text-xs uppercase tracking-widest text-white/30 hover:text-[#f8ff33] transition-colors duration-200"
+      >
+        Mentions légales
+      </Link>
+    </div>
     </footer>
   );
 }

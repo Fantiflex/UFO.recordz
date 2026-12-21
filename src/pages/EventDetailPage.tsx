@@ -156,7 +156,18 @@ export default function EventDetailPage() {
                 >
                     INSTAGRAM 
                 </a>
+                
                 )}
+                {event.photosUrl && (
+                <a
+                    href={event.photosUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="border border-[#f8ff33] px-8 py-4 font-bold uppercase text-[#f8ff33] transition-colors hover:bg-[#f8ff33] hover:text-black"
+                >
+                    VOIR LES PHOTOS 
+                </a>
+            )}
 
             </div>
             </>

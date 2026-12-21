@@ -93,12 +93,14 @@ export async function fetchEvents(): Promise<SupabaseEvent[]> {
 export type EventDetail = SupabaseEvent & {
   slug: string;
   description: string | null;
+  photosUrl: string | null;
 };
 
 type EventDetailRow = EventRow & {
   slug: string;
   description: string | null;
   cover_image: string | null;
+  photos_url: string | null;
 };
 
 export async function fetchEventBySlug(
@@ -117,6 +119,7 @@ export async function fetchEventBySlug(
       cover_image,
       link_shotgun,
       link_instagram,
+      photos_url,
       event_artists (
         artist_name,
         artists_events (
@@ -137,7 +140,7 @@ export async function fetchEventBySlug(
 
   if (!data) return null;
 
-  const lineup = (data.event_artists ?? [])
+    const lineup = (data.event_artists ?? [])
     .map((entry) => ({
       name: entry.artist_name.trim(),
       slug: entry.artists_events?.slug ?? "",
@@ -160,5 +163,6 @@ export async function fetchEventBySlug(
     lineup,
     linkShotgun: data.link_shotgun,
     linkInstagram: data.link_instagram,
+    photosUrl: data.photos_url ?? null,
   };
 }

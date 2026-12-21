@@ -24,16 +24,6 @@ const faqs = [
     ),
   },
   {
-    question: "Comment rejoindre UFO.recordz ?",
-    answer:
-      "Tu peux nous contacter via la rubrique contact ci-dessous ou directement sur Instagram.",
-  },
-  {
-    question: "Comment UFO.recordz se finance ?",
-    answer:
-      "L'association est financée par les revenus générés par les évènements, les streams du label, et les dons de généreux-ses auditeur-ices. Nous ne recevons aucune subvention.",
-  },
-  {
     question: "Comment envoyer une démo au label ?",
     answer: (
       <p>

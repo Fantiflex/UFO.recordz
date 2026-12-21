@@ -2,6 +2,8 @@ import { useEffect, useId, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+
 
 export default function UFOTractor() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -97,9 +99,10 @@ export default function UFOTractor() {
     scene.add(ufo);
 
     const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
 
     loader.load(
-      "/models/ufo_flying_saucer_spaceship_ovni.glb",
+      "/models/ufo-optimized.glb",
       (gltf) => {
         if (disposed) return;
 

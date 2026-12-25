@@ -25,7 +25,7 @@ export async function fetchArtistBySlug(
         slug,
         "SoundCloud",
         "Instagram",
-        event_artists!event_artists_artist_name_fkey (
+        event_artists!event_artists_artist_id_fkey (
           events (
               id,
               "Name",

@@ -8,6 +8,7 @@ export type SupabaseEvent = {
   venue: string | null;
   time: string | null;
   coverImage: string | null;
+  attendeeCount: number | null;
   lineup: {
     name: string;
     slug: string;
@@ -34,7 +35,7 @@ type EventRow = {
   link_instagram: string | null;
   event_artists: EventArtistRow[];
   cover_image: string | null;
-  attendeeCount: number | null;
+  attendee_count: number | null;
 };
 
 export async function fetchEvents(): Promise<SupabaseEvent[]> {
@@ -87,6 +88,7 @@ export async function fetchEvents(): Promise<SupabaseEvent[]> {
       lineup,
       linkShotgun: row.link_shotgun,
       linkInstagram: row.link_instagram,
+      attendeeCount: row.attendee_count ?? null,
       
     };
   });
@@ -123,6 +125,7 @@ export async function fetchEventBySlug(
       link_shotgun,
       link_instagram,
       photos_url,
+      attendee_count,
       event_artists (
         artist_name,
         artists_events (

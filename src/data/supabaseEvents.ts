@@ -54,7 +54,7 @@ export async function fetchEvents(): Promise<SupabaseEvent[]> {
       attendee_count,
       event_artists (
         artist_name,
-        artists_events (
+        artists_events!event_artists_artist_name_fkey (
           slug
         )
       )
@@ -128,7 +128,7 @@ export async function fetchEventBySlug(
       attendee_count,
       event_artists (
         artist_name,
-        artists_events (
+        artists_events!event_artists_artist_name_fkey (
           slug
         )
       )

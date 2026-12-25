@@ -25,15 +25,15 @@ export async function fetchArtistBySlug(
         slug,
         "SoundCloud",
         "Instagram",
-        event_artists (
-            events (
-            id,
-            "Name",
-            "Date",
-            "Venue"
-            )
+        event_artists!event_artists_artist_name_fkey (
+          events (
+              id,
+              "Name",
+              "Date",
+              "Venue"
+          )
         )
-    `)
+      `)
     .eq("slug", slug)
     .maybeSingle();
 

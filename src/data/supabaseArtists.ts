@@ -21,19 +21,19 @@ export async function fetchArtistBySlug(
   const { data, error } = await supabase
     .from("artists_events")
     .select(`
-        "Artist Name",
-        slug,
-        "SoundCloud",
-        "Instagram",
-        event_artists!event_artists_artist_id_fkey (
-          events (
-              id,
-              "Name",
-              "Date",
-              "Venue"
-          )
+      name,
+      slug,
+      soundcloud_url,
+      instagram_url,
+      event_artists!event_artists_artist_id_fkey (
+        events (
+          id,
+          "Name",
+          "Date",
+          "Venue"
         )
-      `)
+      )
+    `)
     .eq("slug", slug)
     .maybeSingle();
 
@@ -46,17 +46,17 @@ export async function fetchArtistBySlug(
   }
 
   return {
-    name: data["Artist Name"],
+    name: data.name,
     slug: data.slug,
-    soundcloud: data["SoundCloud"],
-    instagram: data["Instagram"],
+    soundcloud: data.soundcloud_url,
+    instagram: data.instagram_url,
     events: (data.event_artists ?? [])
-        .flatMap((entry) => entry.events ?? [])
-        .map((event) => ({
-            id: event.id,
-            name: event.Name,
-            date: event.Date,
-            venue: event.Venue,
-        })),
-    };
+      .flatMap((entry) => entry.events ?? [])
+      .map((event) => ({
+        id: event.id,
+        name: event.Name,
+        date: event.Date,
+        venue: event.Venue,
+      })),
+  };
 }

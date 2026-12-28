@@ -20,7 +20,7 @@ export type SupabaseEvent = {
 type EventArtistRow = {
   artist_id: number;
   artists_events: {
-    "Artist Name": string;
+    name: string;
     slug: string;
   } | null;
 };
@@ -56,7 +56,7 @@ export async function fetchEvents(): Promise<SupabaseEvent[]> {
       event_artists (
         artist_id,
         artists_events!event_artists_artist_id_fkey (
-          "Artist Name",
+          name,
           slug
         )
       )
@@ -74,7 +74,7 @@ export async function fetchEvents(): Promise<SupabaseEvent[]> {
 
     const lineup = (row.event_artists ?? [])
       .map((entry) => ({
-        name: entry.artists_events?.["Artist Name"]?.trim() ?? "",
+        name: entry.artists_events?.name?.trim() ?? "",
         slug: entry.artists_events?.slug ?? "",
       }))
       .filter((artist) => artist.name.length > 0 && artist.slug.length > 0);
@@ -131,7 +131,7 @@ export async function fetchEventBySlug(
       event_artists (
         artist_id,
         artists_events!event_artists_artist_id_fkey (
-          "Artist Name",
+          name,
           slug
         )
       )
@@ -151,7 +151,7 @@ export async function fetchEventBySlug(
 
     const lineup = (data.event_artists ?? [])
     .map((entry) => ({
-      name: entry.artists_events?.["Artist Name"]?.trim() ?? "",
+      name: entry.artists_events?.name?.trim() ?? "",
       slug: entry.artists_events?.slug ?? "",
     }))
     .filter(

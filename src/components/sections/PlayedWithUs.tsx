@@ -3,10 +3,21 @@ import { supabase } from "../../lib/supabase";
 import SectionHeader from "../ui/SectionHeader";
 
 type Artist = {
-  "Artist Name": string;
-  SoundCloud: string | null;
-  Instagram: string | null;
+  name: string;
+  soundcloud_url: string | null;
+  instagram_url: string | null;
 };
+
+function shuffleArray<T>(array: T[]): T[] {
+  const shuffled = [...array];
+
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  return shuffled;
+}
 
 function PlayedWithUs() {
   const [artists, setArtists] = useState<Artist[]>([]);
@@ -16,10 +27,7 @@ function PlayedWithUs() {
     async function fetchArtists() {
       const { data, error } = await supabase
         .from("artists_events")
-        .select('"Artist Name", SoundCloud, Instagram')
-        .order("Artist Name", {
-          ascending: true,
-        });
+        .select('name, soundcloud_url, instagram_url')
 
       if (error) {
         console.error(
@@ -31,7 +39,7 @@ function PlayedWithUs() {
         return;
       }
 
-      setArtists(data ?? []);
+      setArtists(shuffleArray(data ?? []));
       setLoading(false);
     }
 
@@ -63,7 +71,7 @@ function PlayedWithUs() {
         <div className="artist-marquee flex w-max items-center">
           {repeatedArtists.map((artist, index) => (
             <div
-              key={`${artist["Artist Name"]}-${index}`}
+              key={`${artist.name}-${index}`}
               className="group flex shrink-0 items-center gap-4 px-8 py-5"
             >
               <span
@@ -74,7 +82,7 @@ function PlayedWithUs() {
                   color: "#e3e4e2",
                 }}
               >
-                {artist["Artist Name"]}
+                {artist.name}
               </span>
 
               <span
@@ -87,9 +95,9 @@ function PlayedWithUs() {
                 ✦
               </span>
 
-                <div className="flex items-center gap-3 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300">                {artist.SoundCloud && (
+                <div className="flex items-center gap-3 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300">                {artist.soundcloud_url && (
                   <a
-                    href={artist.SoundCloud}
+                    href={artist.soundcloud_url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="font-mono text-xs md:text-[10px] inline-flex items-center min-h-11"
@@ -102,9 +110,9 @@ function PlayedWithUs() {
                   </a>
                 )}
 
-                {artist.Instagram && (
+                {artist.instagram_url && (
                   <a
-                    href={artist.Instagram}
+                    href={artist.instagram_url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="font-mono text-xs md:text-[10px] inline-flex items-center min-h-11"

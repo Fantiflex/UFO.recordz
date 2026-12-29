@@ -15,13 +15,13 @@ type ShotgunEvent = {
 
 type ExistingEvent = {
   id: number;
-  Name: string;
+  name: string;
   shotgun_id: string | null;
   cover_image: string | null;
   description: string | null;
   link_shotgun: string | null;
-  Date: string | null;
-  Horaires: string | null;
+  date: string | null;
+  start_time: string | null;
   end_time: string | null;
 };
 
@@ -70,8 +70,8 @@ function eventUpdates(event: ShotgunEvent) {
     cover_image: event.coverUrl ?? null,
     description: event.description ?? null,
     link_shotgun: event.url ?? null,
-    Date: date,
-    Horaires: time,
+    date: date,
+    start_time: time,
     end_time: event.endTime ?? null,
   };
 }
@@ -177,7 +177,7 @@ export default {
           );
         }
 
-        // DRY RUN ONLY: no database writes.
+        // Fetch events before computing and applying changes.
         const events = await fetchShotgunEvents(
           organizerId,
           apiToken
@@ -187,15 +187,15 @@ export default {
           await ctx.supabaseAdmin
             .from("events")
             .select(`
-                id,
-                Name,
-                shotgun_id,
-                cover_image,
-                description,
-                link_shotgun,
-                Date,
-                Horaires,
-                end_time
+              id,
+              name,
+              shotgun_id,
+              cover_image,
+              description,
+              link_shotgun,
+              date,
+              start_time,
+              end_time
             `);
 
         if (error) throw error;
@@ -270,7 +270,7 @@ export default {
         matched.push({
             supabase_id: record.id,
             shotgun_id: String(event.id),
-            name: record.Name,
+            name: record.name,
             status: hasChanges ? "changes_detected" : "unchanged",
             changes,
         });

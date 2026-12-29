@@ -5,16 +5,16 @@ import SectionHeader from "../ui/SectionHeader";
 import Tag from "../ui/Tag";
 
 type Release = {
-  "Track ID": string;
-  Artist: string | null;
-  "Track Name": string | null;
-  "Track Link": string | null;
-  "Release Date": string | null;
-  Length: number | null;
-  "Link Soundcloud": string | null;
-  "Link Bandcamp": string | null;
-  "Artwork URL": string | null;
-  Graphist: string | null;
+  "track_id": string;
+  artist: string | null;
+  "track_name": string | null;
+  "track_url": string | null;
+  "release_date": string | null;
+  duration_seconds: number | null;
+  "soundcloud_url": string | null;
+  "bandcamp_url": string | null;
+  "artwork_url": string | null;
+  graphic_designer: string | null;
   catalog_code: string | null;
   catalog_number: number | null;
 };
@@ -75,7 +75,7 @@ function Releases() {
       ascending: false,
       nullsFirst: false,
     })
-    .order("Release Date", {
+    .order("release_date", {
       ascending: false,
     })
     .limit(6);
@@ -157,17 +157,17 @@ function Releases() {
             COLORS[index % COLORS.length];
 
           const listenUrl =
-            release["Link Soundcloud"] ??
-            release["Track Link"];
+            release.soundcloud_url ??
+            release.track_url;
 
           const artworkUrl =
             getHighResArtwork(
-              release["Artwork URL"]
+              release.artwork_url
             );
 
           return (
             <a
-              key={release["Track ID"]}
+              key={release.track_id}
               href={listenUrl ?? undefined}
               target="_blank"
               rel="noreferrer"
@@ -203,7 +203,7 @@ function Releases() {
                     <img
                       src={artworkUrl}
                       alt={
-                        release["Track Name"] ??
+                        release.track_name ??
                         "Release artwork"
                       }
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -242,7 +242,7 @@ function Releases() {
                     letterSpacing: "0.15em",
                   }}
                 >
-                  {release.Artist ??
+                  {release.artist ??
                     "UFO.recordz"}
                 </p>
 
@@ -254,14 +254,14 @@ function Releases() {
                     color: "#e3e4e2",
                   }}
                 >
-                  {release["Track Name"] ??
+                  {release.track_name ??
                     "UNTITLED"}
                 </h3>
 
                 <div className="flex flex-wrap items-center gap-4">
                   <Tag>
                     {formatDuration(
-                      release.Length
+                      release.duration_seconds
                     )}
                   </Tag>
 
@@ -269,7 +269,7 @@ function Releases() {
                     SOUNDCLOUD
                   </Tag>
 
-                  {release["Link Bandcamp"] && (
+                  {release.bandcamp_url && (
                     <span
                       className="font-mono text-xs"
                       style={{

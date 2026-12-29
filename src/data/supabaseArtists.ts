@@ -28,9 +28,9 @@ export async function fetchArtistBySlug(
       event_artists!event_artists_artist_id_fkey (
         events (
           id,
-          "Name",
-          "Date",
-          "Venue"
+          name,
+          date,
+          venue
         )
       )
     `)
@@ -54,9 +54,9 @@ export async function fetchArtistBySlug(
       .flatMap((entry) => entry.events ?? [])
       .map((event) => ({
         id: event.id,
-        name: event.Name,
-        date: event.Date,
-        venue: event.Venue,
+        name: event.name,
+        date: event.date,
+        venue: event.venue,
       })),
   };
 }

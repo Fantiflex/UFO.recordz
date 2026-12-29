@@ -28,10 +28,10 @@ type EventArtistRow = {
 type EventRow = {
   id: number;
   slug: string | null;
-  Name: string;
-  Date: string | null;
-  Venue: string | null;
-  Horaires: string | null;
+  name: string;
+  date: string | null;
+  venue: string | null;
+  start_time: string | null;
   link_shotgun: string | null;
   link_instagram: string | null;
   event_artists: EventArtistRow[];
@@ -45,10 +45,10 @@ export async function fetchEvents(): Promise<SupabaseEvent[]> {
     .select(`
       id,
       slug,
-      Name,
-      Date,
-      Venue,
-      Horaires,
+      name,
+      date,
+      venue,
+      start_time,
       cover_image,
       link_shotgun,
       link_instagram,
@@ -62,7 +62,7 @@ export async function fetchEvents(): Promise<SupabaseEvent[]> {
       )
     `)
     .eq("is_public", true)
-    .order("Date", { ascending: false, nullsFirst: false })
+    .order("date", { ascending: false, nullsFirst: false })
     .returns<EventRow[]>();
 
   if (error) {
@@ -82,10 +82,10 @@ export async function fetchEvents(): Promise<SupabaseEvent[]> {
     return {
       id: row.id,
       slug: row.slug,
-      name: row.Name,
-      date: row.Date,
-      venue: row.Venue,
-      time: row.Horaires,
+      name: row.name,
+      date: row.date,
+      venue: row.venue,
+      time: row.start_time,
       coverImage: row.cover_image,
       lineup,
       linkShotgun: row.link_shotgun,
@@ -118,10 +118,10 @@ export async function fetchEventBySlug(
     .select(`
       id,
       slug,
-      Name,
-      Date,
-      Venue,
-      Horaires,
+      name,
+      date,
+      venue,
+      start_time,
       description,
       cover_image,
       link_shotgun,
@@ -163,10 +163,10 @@ export async function fetchEventBySlug(
   return {
     id: data.id,
     slug: data.slug,
-    name: data.Name,
-    date: data.Date,
-    venue: data.Venue,
-    time: data.Horaires,
+    name: data.name,
+    date: data.date,
+    venue: data.venue,
+    time: data.start_time,
     description: data.description,
     coverImage: data.cover_image,
     lineup,

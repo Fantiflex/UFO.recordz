@@ -192,9 +192,8 @@ export default {
               "UFO.recordz";
 
             const releaseDate =
-              track.release_date ??
-              track.created_at?.split("T")[0] ??
-              null;
+              (track.release_date ?? track.created_at)
+                ?.split("T")[0] ?? null;
             const title = track.title ?? "Untitled";
 
             const catalogMatch = title.match(
@@ -215,7 +214,14 @@ export default {
               catalogCode ? "single" :
               /^UFO Podcast \d+/i.test(title) ? "podcast" :
               "unknown";
+            
+            // Metadata quality indicators — not stored in Supabase.
+            
             return {
+              has_artist: Boolean(track.publisher_metadata?.artist?.trim()),
+              has_title: Boolean(track.title?.trim()),
+              has_artwork: Boolean(track.artwork_url),
+              has_release_date: Boolean(track.release_date),  
               "track_id": track.urn,
               
               "catalog_code": catalogCode,
@@ -255,33 +261,140 @@ export default {
         // 6. Synchronize releases
         // =========================
 
-        type Release = (typeof releases)[number];
+        type IncomingRelease = (typeof releases)[number];
+
+        type Release = Omit<
+          IncomingRelease,
+          "has_artist" | "has_title" | "has_artwork" | "has_release_date"
+        >;
+
+        type ReleasePatch = Partial<Omit<Release, "track_id">>;
+
+        type PendingUpdate = {
+          track_id: string;
+          title: string;
+          updates: ReleasePatch;
+          changes: Record<string, {
+            before: unknown;
+            after: unknown;
+          }>;
+        };
 
         const { data: existing, error: readError } =
           await ctx.supabaseAdmin
             .from("releases")
-            .select("track_id");
+            .select(`
+              track_id,
+              catalog_code,
+              catalog_number,
+              artist,
+              track_name,
+              track_url,
+              release_date,
+              duration_seconds,
+              soundcloud_url,
+              artwork_url,
+              release_type
+            `);
 
         if (readError) throw readError;
 
-        const existingIds = new Set(
-          (existing ?? []).map((row) => row["track_id"])
+        const existingById = new Map(
+          (existing ?? []).map((row) => [row.track_id, row])
         );
 
         const toInsert: Release[] = [];
-        const toUpdate: Release[] = [];
+        const toUpdate: PendingUpdate[] = [];
 
-        for (const release of releases) {
-          if (existingIds.has(release["track_id"])) {
-            toUpdate.push(release);
-          } else {
+        let unchanged = 0;
+
+        for (const incoming of releases) {
+          const {
+            has_artist,
+            has_title,
+            has_artwork,
+            has_release_date,
+            ...release
+          } = incoming;
+
+          const current = existingById.get(release.track_id);
+
+          // New track.
+          if (!current) {
             toInsert.push(release);
+            continue;
           }
+
+          const { track_id, ...candidate } = release;
+
+          const updates: ReleasePatch = {};
+          const changes: PendingUpdate["changes"] = {};
+
+          // Compare synchronized fields only.
+          for (const field of Object.keys(candidate) as
+            (keyof ReleasePatch)[]) {
+
+            const nextValue = candidate[field];
+            const currentValue = current[field];
+
+            // Never overwrite existing data with missing values.
+            if (
+              nextValue === null ||
+              nextValue === undefined ||
+              nextValue === ""
+            ) {
+              continue;
+            }
+
+            // Preserve valid metadata when SoundCloud
+            // only provides fallback values.
+            if (currentValue != null && currentValue !== "") {
+              if (field === "artist" && !has_artist) continue;
+              if (field === "track_name" && !has_title) continue;
+              if (field === "artwork_url" && !has_artwork) continue;
+              if (field === "release_date" && !has_release_date) continue;
+            }
+
+            // Do not downgrade an existing classification.
+            if (
+              field === "release_type" &&
+              nextValue === "unknown" &&
+              currentValue !== null
+            ) {
+              continue;
+            }
+
+            // Only update genuinely changed values.
+            if (nextValue !== currentValue) {
+              Object.assign(updates, {
+                [field]: nextValue,
+              });
+
+              changes[field] = {
+                before: currentValue,
+                after: nextValue,
+              };
+            }
+          }
+
+          if (Object.keys(updates).length === 0) {
+            unchanged++;
+            continue;
+          }
+
+          toUpdate.push({
+            track_id,
+            title: release.track_name,
+            updates,
+            changes,
+          });
         }
+
         const missingCatalog = releases
           .filter((release) => release.catalog_number === null)
-          .map((release) => release["track_name"]);
-        // Preview only — no database writes
+          .map((release) => release.track_name);
+
+        // Preview only — no database writes.
         if (!apply) {
           return Response.json({
             success: true,
@@ -289,17 +402,23 @@ export default {
             tracks_found: tracks.length,
             to_insert: toInsert.length,
             to_update: toUpdate.length,
+            unchanged,
             missing_catalog_count: missingCatalog.length,
-            missing_catalog: missingCatalog,  
+            missing_catalog: missingCatalog,
+            changes: toUpdate.map((release) => ({
+              track_id: release.track_id,
+              title: release.title,
+              changes: release.changes,
+            })),
             sample: releases.slice(0, 5).map((release) => ({
-              title: release["track_name"],
+              title: release.track_name,
               catalog_code: release.catalog_code,
               catalog_number: release.catalog_number,
             })),
           });
         }
 
-        // Insert new releases
+        // Insert new releases.
         if (toInsert.length > 0) {
           const { error } = await ctx.supabaseAdmin
             .from("releases")
@@ -308,14 +427,12 @@ export default {
           if (error) throw error;
         }
 
-        // Update existing releases without touching manual fields
+        // Update changed fields only.
         for (const release of toUpdate) {
-          const { "track_id": trackId, ...updates } = release;
-
           const { error } = await ctx.supabaseAdmin
             .from("releases")
-            .update(updates)
-            .eq("track_id", trackId);
+            .update(release.updates)
+            .eq("track_id", release.track_id);
 
           if (error) throw error;
         }
@@ -331,6 +448,7 @@ export default {
           tracks_found: tracks.length,
           inserted: toInsert.length,
           updated: toUpdate.length,
+          unchanged,
         });
 
       } catch (error) {

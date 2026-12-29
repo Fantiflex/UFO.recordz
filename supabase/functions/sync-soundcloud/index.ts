@@ -145,7 +145,7 @@ export default {
           )}/tracks?limit=100&linked_partitioning=true`;
 
         while (nextUrl) {
-          const tracksResponse = await fetch(nextUrl, {
+          const tracksResponse: Response = await fetch(nextUrl, {
             headers: {
               Accept: "application/json; charset=utf-8",
               Authorization: `OAuth ${accessToken}`,
@@ -164,7 +164,7 @@ export default {
             );
           }
 
-          const tracksData = await tracksResponse.json();
+          const tracksData: any = await tracksResponse.json();
 
           if (Array.isArray(tracksData)) {
             tracks.push(...tracksData);
@@ -205,31 +205,31 @@ export default {
               ? `UFO${catalogMatch[1]}`
               : null;
             return {
-              "Track ID": track.urn,
+              "track_id": track.urn,
               
               "catalog_code": catalogCode,
               "catalog_number": catalogNumber,
-              "Artist": artist,
+              "artist": artist,
 
-              "Track Name": track.title ?? "Untitled",
+              "track_name": track.title ?? "Untitled",
 
-              "Track Link": track.permalink_url ?? null,
+              "track_url": track.permalink_url ?? null,
 
-              "Release Date": releaseDate,
+              "release_date": releaseDate,
 
               // SoundCloud duration is in milliseconds.
               // Store length in seconds.
-              "Length":
+              "duration_seconds":
                 typeof track.duration === "number"
                   ? track.duration / 1000
                   : null,
 
-              "Link Soundcloud": track.permalink_url ?? null,
+              "soundcloud_url": track.permalink_url ?? null,
               
 
               // Artwork from SoundCloud.
               // Fallback to the profile image if no track artwork exists.
-              "Artwork URL":
+              "artwork_url":
                 track.artwork_url ??
                 track.user?.avatar_url ??
                 null,
@@ -248,19 +248,19 @@ export default {
         const { data: existing, error: readError } =
           await ctx.supabaseAdmin
             .from("releases")
-            .select('"Track ID"');
+            .select("track_id");
 
         if (readError) throw readError;
 
         const existingIds = new Set(
-          (existing ?? []).map((row) => row["Track ID"])
+          (existing ?? []).map((row) => row["track_id"])
         );
 
         const toInsert: Release[] = [];
         const toUpdate: Release[] = [];
 
         for (const release of releases) {
-          if (existingIds.has(release["Track ID"])) {
+          if (existingIds.has(release["track_id"])) {
             toUpdate.push(release);
           } else {
             toInsert.push(release);
@@ -268,7 +268,7 @@ export default {
         }
         const missingCatalog = releases
           .filter((release) => release.catalog_number === null)
-          .map((release) => release["Track Name"]);
+          .map((release) => release["track_name"]);
         // Preview only — no database writes
         if (!apply) {
           return Response.json({
@@ -280,7 +280,7 @@ export default {
             missing_catalog_count: missingCatalog.length,
             missing_catalog: missingCatalog,  
             sample: releases.slice(0, 5).map((release) => ({
-              title: release["Track Name"],
+              title: release["track_name"],
               catalog_code: release.catalog_code,
               catalog_number: release.catalog_number,
             })),
@@ -298,12 +298,12 @@ export default {
 
         // Update existing releases without touching manual fields
         for (const release of toUpdate) {
-          const { "Track ID": trackId, ...updates } = release;
+          const { "track_id": trackId, ...updates } = release;
 
           const { error } = await ctx.supabaseAdmin
             .from("releases")
             .update(updates)
-            .eq("Track ID", trackId);
+            .eq("track_id", trackId);
 
           if (error) throw error;
         }

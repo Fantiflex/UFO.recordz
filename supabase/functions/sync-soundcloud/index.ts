@@ -195,15 +195,26 @@ export default {
               track.release_date ??
               track.created_at?.split("T")[0] ??
               null;
-            const catalogMatch = track.title?.match(/\[UFO(\d{3})\]/i);
+            const title = track.title ?? "Untitled";
 
-            const catalogNumber = catalogMatch
-              ? Number(catalogMatch[1])
-              : null;
+            const catalogMatch = title.match(
+              /\[(UFO(?:VA|EP)?(\d{3}))\]/i
+            );
 
             const catalogCode = catalogMatch
-              ? `UFO${catalogMatch[1]}`
+              ? catalogMatch[1].toUpperCase()
               : null;
+
+            const catalogNumber = catalogMatch
+              ? Number(catalogMatch[2])
+              : null;
+
+            const releaseType =
+              catalogCode?.startsWith("UFOVA") ? "va" :
+              catalogCode?.startsWith("UFOEP") ? "ep" :
+              catalogCode ? "single" :
+              /^UFO Podcast \d+/i.test(title) ? "podcast" :
+              "unknown";
             return {
               "track_id": track.urn,
               
@@ -233,6 +244,7 @@ export default {
                 track.artwork_url ??
                 track.user?.avatar_url ??
                 null,
+              "release_type": releaseType,
 
               // Manual fields
             };

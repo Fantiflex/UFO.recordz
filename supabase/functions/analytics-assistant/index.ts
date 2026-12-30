@@ -3,6 +3,8 @@ import { withSupabase } from "@supabase/server";
 import { executeTool, ToolInputError } from "./tools.ts";
 import { GeminiProvider } from "./providers/gemini.ts";
 import type { LLMProvider } from "./types.ts";
+import { runAgent } from "./orchestrator.ts";
+import { TOOL_DEFINITIONS } from "./tools.ts";
 
 export default {
   fetch: withSupabase(
@@ -81,9 +83,11 @@ export default {
       }
       // LLM configuration
       const apiKey = Deno.env.get("LLM_API_KEY");
-      const model = Deno.env.get("LLM_MODEL") ??
-        "gemini-3.8-flash";
+      const model = (
+        Deno.env.get("LLM_MODEL") ?? "gemini-3.8-flash"
+      ).trim().replace(/^models\//, "");
 
+      console.log("Configured LLM model:", JSON.stringify(model));
       const provider = Deno.env.get("LLM_PROVIDER") ??
         "gemini";
 
@@ -97,6 +101,35 @@ export default {
       const llm: LLMProvider = new GeminiProvider(apiKey, model);
 
       try {
+        if (body.mode === "agent_test") {
+          const result = await runAgent(
+            llm,
+            "Combien d'écoutes le label cumule-t-il ?",
+            TOOL_DEFINITIONS,
+            async (call) => {
+              if (call.name !== "get_overview") {
+                throw new Error("Unsupported test tool");
+              }
+
+              return {
+                source: "synthetic_test",
+                metric_type: "cumulative",
+                status: "ok",
+                data: {
+                  total_tracks: 10,
+                  total_plays: 15000,
+                  total_likes: 900,
+                },
+              };
+            },
+          );
+
+          return Response.json({
+            success: true,
+            test: true,
+            ...result,
+          });
+        }
         const result = await llm.generateText(
           "Réponds uniquement : UFO AI Agent operational.",
         );
@@ -105,7 +138,12 @@ export default {
           success: true,
           ...result,
         });
-      } catch {
+      } catch (error) {
+        console.error(
+          "Analytics assistant error:",
+          error instanceof Error ? error.message : "Unknown error",
+        );
+
         return Response.json(
           { error: "LLM request failed" },
           { status: 502 },

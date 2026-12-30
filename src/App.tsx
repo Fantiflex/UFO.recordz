@@ -26,7 +26,7 @@ import SoundSystemPage from "./pages/SoundSystemPage";
 import EventDetailPage from "./pages/EventDetailPage";
 import BilletterieSolidairePage from "./pages/BilletterieSolidairePage";
 
-import GoogleAnalytics from "./components/analytics/GoogleAnalytics";
+
 import SoundCloudAnalyticsPage from "./pages/admin/SoundCloudAnalyticsPage";
 
 // Authentication and internal dashboard
@@ -36,7 +36,7 @@ import LoginPage from "./pages/admin/LoginPage";
 import DashboardPage from "./pages/admin/DashboardPage";
 
 
-import { Analytics } from "@vercel/analytics/next"
+import { Analytics } from "@vercel/analytics/react"
 
 function HomePage() {
   return (

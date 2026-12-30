@@ -6,6 +6,9 @@ import {
   type DashboardData,
 } from "../../data/admin/dashboard";
 
+import { Link } from "react-router-dom";
+
+
 const formatNumber = (value: number) =>
   new Intl.NumberFormat("fr-FR").format(value);
 
@@ -97,6 +100,15 @@ export default function DashboardPage() {
         <h2 className="text-3xl mb-8">
           Vue d'ensemble
         </h2>
+        <Link
+            to="/admin/analytics/soundcloud"
+            className="inline-block border border-[#f8ff33]/50
+                        text-[#f8ff33] px-5 py-3 text-xs mb-8
+                        hover:bg-[#f8ff33] hover:text-black
+                        transition-colors"
+            >
+            SOUNDCLOUD ANALYTICS →
+            </Link>
 
         {loading && (
           <p className="text-white/50">

@@ -27,6 +27,7 @@ import EventDetailPage from "./pages/EventDetailPage";
 import BilletterieSolidairePage from "./pages/BilletterieSolidairePage";
 
 import GoogleAnalytics from "./components/analytics/GoogleAnalytics";
+import SoundCloudAnalyticsPage from "./pages/admin/SoundCloudAnalyticsPage";
 
 // Authentication and internal dashboard
 import { AuthProvider } from "./contexts/AuthContext";
@@ -113,6 +114,11 @@ export default function App() {
           {/* Authenticated admin and analyst */}
           <Route element={<ProtectedRoute />}>
             <Route index element={<DashboardPage />} />
+
+            <Route
+              path="analytics/soundcloud"
+              element={<SoundCloudAnalyticsPage />}
+            />
           </Route>
 
           <Route path="*" element={<Navigate to="/admin" replace />} />

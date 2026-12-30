@@ -35,6 +35,9 @@ import ProtectedRoute from "./components/auth/ProtectedRoute";
 import LoginPage from "./pages/admin/LoginPage";
 import DashboardPage from "./pages/admin/DashboardPage";
 
+
+import { Analytics } from "@vercel/analytics/next"
+
 function HomePage() {
   return (
     <>
@@ -51,7 +54,20 @@ function HomePage() {
 function PublicLayout() {
   return (
     <>
-      <GoogleAnalytics />
+      <Analytics
+        beforeSend={(event) => {
+          const path = new URL(
+            event.url,
+            window.location.origin
+          ).pathname;
+
+          if (path === "/admin" || path.startsWith("/admin/")) {
+            return null;
+          }
+
+          return event;
+        }}
+      />
 
       <div className="min-h-screen bg-black text-white">
         <Navbar />

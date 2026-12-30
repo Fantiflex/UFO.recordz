@@ -21,6 +21,39 @@ export const TOOL_DEFINITIONS = [
       required: [],
     },
   },
+  {
+    name: "get_top_tracks",
+    description:
+        "Returns the highest-ranking SoundCloud tracks for a selected metric at a given snapshot date.",
+    parameters: {
+        type: "object",
+        properties: {
+        metric: {
+            type: "string",
+            enum: [
+            "plays",
+            "likes",
+            "reposts",
+            "comments",
+            "downloads",
+            ],
+            description: "Metric used to rank tracks.",
+        },
+        limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: 20,
+            description: "Number of tracks to return.",
+        },
+        date: {
+            type: "string",
+            description: "Optional snapshot date in YYYY-MM-DD format.",
+        },
+        },
+        required: [],
+    },
+    },
+
 ];
 
 function validateDate(value: unknown): string {
@@ -82,6 +115,90 @@ export async function getOverview(
   };
 }
 
+
+const TRACK_METRICS = {
+  plays: "playback_count",
+  likes: "likes_count",
+  reposts: "reposts_count",
+  comments: "comment_count",
+  downloads: "download_count",
+} as const;
+
+export async function getTopTracks(
+  supabase: DatabaseClient,
+  args: Record<string, unknown> = {},
+) {
+  const metric = args.metric ?? "plays";
+  const limit = args.limit ?? 5;
+
+  if (
+    typeof metric !== "string" ||
+    !Object.hasOwn(TRACK_METRICS, metric)
+  ) {
+    throw new ToolInputError("Invalid track metric");
+  }
+
+  if (
+    typeof limit !== "number" ||
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > 20
+  ) {
+    throw new ToolInputError("Limit must be between 1 and 20");
+  }
+
+  const column =
+    TRACK_METRICS[metric as keyof typeof TRACK_METRICS];
+
+  const overview = await getOverview(supabase, {
+    date: args.date,
+  });
+
+  const snapshotDate = overview.data?.snapshot_date;
+
+  if (!snapshotDate) {
+    return {
+      source: "analytics_soundcloud_tracks",
+      status: "no_data",
+      data: [],
+    };
+  }
+
+  const { data, error } = await supabase
+    .from("analytics_soundcloud_tracks")
+    .select(`
+      track_id,
+      track_name,
+      artist,
+      catalog_code,
+      playback_count,
+      likes_count,
+      reposts_count,
+      comment_count,
+      download_count,
+      engagement_rate
+    `)
+    .eq("snapshot_date", snapshotDate)
+    .not(column, "is", null)
+    .order(column, { ascending: false })
+    .order("track_id", { ascending: true })
+    .limit(limit);
+
+  if (error) {
+    throw new Error("Unable to retrieve top tracks");
+  }
+
+  return {
+    source: "analytics_soundcloud_tracks",
+    snapshot_date: snapshotDate,
+    metric_type: "cumulative",
+    metric,
+    limit,
+    status: data?.length ? "ok" : "no_data",
+    data: data ?? [],
+  };
+}
+
 export async function executeTool(
   supabase: DatabaseClient,
   name: string,
@@ -105,7 +222,17 @@ export async function executeTool(
 
       return await getOverview(supabase, params);
     }
+    case "get_top_tracks": {
+        if (
+            Object.keys(params).some(
+            (key) => !["metric", "limit", "date"].includes(key),
+            )
+        ) {
+            throw new ToolInputError("Unsupported argument");
+        }
 
+        return await getTopTracks(supabase, params);
+        }
     default:
       throw new ToolInputError("Unknown tool");
   }

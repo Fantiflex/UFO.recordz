@@ -101,6 +101,46 @@ export default {
       const llm: LLMProvider = new GeminiProvider(apiKey, model);
 
       try {
+        if (body.mode === "ask") {
+          if (Deno.env.get("LLM_ALLOW_INTERNAL_DATA") !== "true") {
+            return Response.json(
+              { error: "Internal data access is disabled" },
+              { status: 403 },
+            );
+          }
+
+          const question = body.question;
+
+          if (
+            typeof question !== "string" ||
+            question.trim().length === 0 ||
+            question.length > 2000
+          ) {
+            return Response.json(
+              { error: "Invalid question" },
+              { status: 400 },
+            );
+          }
+
+          const result = await runAgent(
+            llm,
+            question.trim(),
+            TOOL_DEFINITIONS,
+            async (call) => {
+              return await executeTool(
+                ctx.supabase,
+                call.name,
+                call.args,
+              );
+            },
+          );
+
+          return Response.json({
+            success: true,
+            provider,
+            ...result,
+          });
+        }
         if (body.mode === "agent_test") {
           const result = await runAgent(
             llm,

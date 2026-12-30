@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
-
+import AnalyticsAssistant from "../../components/admin/AnalyticsAssistant";
 import {
   getDashboardData,
   type DashboardData,
@@ -100,6 +100,7 @@ export default function DashboardPage() {
         <h2 className="text-3xl mb-8">
           Vue d'ensemble
         </h2>
+        
         <Link
             to="/admin/analytics/soundcloud"
             className="inline-block border border-[#f8ff33]/50
@@ -109,6 +110,7 @@ export default function DashboardPage() {
             >
             SOUNDCLOUD ANALYTICS →
             </Link>
+    
 
         {loading && (
           <p className="text-white/50">
@@ -145,6 +147,10 @@ export default function DashboardPage() {
                 </div>
               ))}
 
+            </div>
+            {/* AI Analytics Assistant */}
+            <div className="mt-10">
+              <AnalyticsAssistant />
             </div>
 
             <div className="mt-10 border border-white/10 p-6">

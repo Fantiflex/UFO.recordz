@@ -40,7 +40,7 @@ export async function runAgent(
     results = [];
 
     for (const call of step.calls) {
-        console.log("Requested tool:", JSON.stringify(call.name));
+      console.log("Requested tool:", JSON.stringify(call.name));
       const output = await execute(call);
 
       executedTools.push(call.name);

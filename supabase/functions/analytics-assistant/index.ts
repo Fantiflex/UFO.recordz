@@ -66,7 +66,6 @@ export default {
             tool: body.tool,
             result,
           });
-
         } catch (error) {
           if (error instanceof ToolInputError) {
             return Response.json(
@@ -146,12 +145,12 @@ export default {
             llm,
             "Combien d'écoutes le label cumule-t-il ?",
             TOOL_DEFINITIONS,
-            async (call) => {
+            (call) => {
               if (call.name !== "get_overview") {
-                throw new Error("Unsupported test tool");
+                return Promise.reject(new Error("Unsupported test tool"));
               }
 
-              return {
+              return Promise.resolve({
                 source: "synthetic_test",
                 metric_type: "cumulative",
                 status: "ok",
@@ -160,7 +159,7 @@ export default {
                   total_plays: 15000,
                   total_likes: 900,
                 },
-              };
+              });
             },
           );
 

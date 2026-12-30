@@ -14,8 +14,7 @@ export const TOOL_DEFINITIONS = [
       properties: {
         date: {
           type: "string",
-          description:
-            "Optional snapshot date in YYYY-MM-DD format.",
+          description: "Optional snapshot date in YYYY-MM-DD format.",
         },
       },
       required: [],
@@ -24,36 +23,35 @@ export const TOOL_DEFINITIONS = [
   {
     name: "get_top_tracks",
     description:
-        "Returns the highest-ranking SoundCloud tracks for a selected metric at a given snapshot date.",
+      "Returns the highest-ranking SoundCloud tracks for a selected metric at a given snapshot date.",
     parameters: {
-        type: "object",
-        properties: {
+      type: "object",
+      properties: {
         metric: {
-            type: "string",
-            enum: [
+          type: "string",
+          enum: [
             "plays",
             "likes",
             "reposts",
             "comments",
             "downloads",
-            ],
-            description: "Metric used to rank tracks.",
+          ],
+          description: "Metric used to rank tracks.",
         },
         limit: {
-            type: "integer",
-            minimum: 1,
-            maximum: 20,
-            description: "Number of tracks to return.",
+          type: "integer",
+          minimum: 1,
+          maximum: 20,
+          description: "Number of tracks to return.",
         },
         date: {
-            type: "string",
-            description: "Optional snapshot date in YYYY-MM-DD format.",
+          type: "string",
+          description: "Optional snapshot date in YYYY-MM-DD format.",
         },
-        },
-        required: [],
+      },
+      required: [],
     },
-    },
-
+  },
 ];
 
 function validateDate(value: unknown): string {
@@ -115,7 +113,6 @@ export async function getOverview(
   };
 }
 
-
 const TRACK_METRICS = {
   plays: "playback_count",
   likes: "likes_count",
@@ -147,8 +144,7 @@ export async function getTopTracks(
     throw new ToolInputError("Limit must be between 1 and 20");
   }
 
-  const column =
-    TRACK_METRICS[metric as keyof typeof TRACK_METRICS];
+  const column = TRACK_METRICS[metric as keyof typeof TRACK_METRICS];
 
   const overview = await getOverview(supabase, {
     date: args.date,
@@ -223,16 +219,16 @@ export async function executeTool(
       return await getOverview(supabase, params);
     }
     case "get_top_tracks": {
-        if (
-            Object.keys(params).some(
-            (key) => !["metric", "limit", "date"].includes(key),
-            )
-        ) {
-            throw new ToolInputError("Unsupported argument");
-        }
+      if (
+        Object.keys(params).some(
+          (key) => !["metric", "limit", "date"].includes(key),
+        )
+      ) {
+        throw new ToolInputError("Unsupported argument");
+      }
 
-        return await getTopTracks(supabase, params);
-        }
+      return await getTopTracks(supabase, params);
+    }
     default:
       throw new ToolInputError("Unknown tool");
   }

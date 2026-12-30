@@ -19,13 +19,13 @@ export async function getSoundcloudAnalytics() {
       .limit(90),
 
     supabase
-      .from("analytics_soundcloud_tracks")
-      .select("*")
-      .order("playback_count", {
-        ascending: false,
-        nullsFirst: false,
-      })
-      .limit(10),
+        .from("analytics_soundcloud_tracks")
+        .select("*")
+        .order("playback_count", {
+            ascending: false,
+            nullsFirst: false,
+        })
+        .order("track_id", { ascending: true }),
   ]);
 
   if (daily.error) throw daily.error;
@@ -44,24 +44,32 @@ export async function getSoundcloudAnalytics() {
     }))
     .reverse();
 
-  const topTracks = (tracks.data ?? []).map((row) => ({
+  const allTracks = (tracks.data ?? []).map((row) => ({
     id: row.track_id,
     title: row.track_name,
     artist: row.artist,
-    releaseType: row.release_type,
+    catalogCode: row.catalog_code,
+    releaseType: row.release_type ?? "unknown",
     plays: toNumber(row.playback_count),
     likes: toNumber(row.likes_count),
+    reposts: toNumber(row.reposts_count),
+    comments: toNumber(row.comment_count),
+    downloads: toNumber(row.download_count),
     engagement: toNumber(row.engagement_rate),
     artwork: row.artwork_url,
-  }));
+    }));
 
   return {
     latest: history.at(-1) ?? null,
     history,
-    topTracks,
-  };
+    topTracks: allTracks.slice(0, 10),
+    allTracks,
+    };
 }
 
 export type SoundcloudAnalyticsData = Awaited<
   ReturnType<typeof getSoundcloudAnalytics>
 >;
+
+export type SoundcloudTrack =
+  SoundcloudAnalyticsData["allTracks"][number];

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-
+import TrackAnalyticsTable from "../../components/analytics/TrackAnalyticsTable";
 import {
   BarChart,
   Bar,
@@ -224,6 +224,7 @@ export default function SoundCloudAnalyticsPage() {
                     />
                   </BarChart>
                 </ResponsiveContainer>
+                <TrackAnalyticsTable tracks={data.allTracks} />
               </div>
             </div>
           </>

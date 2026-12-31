@@ -78,6 +78,51 @@ export const TOOL_DEFINITIONS = [
       required: [],
     },
   },
+  {
+    name: "get_top_releases",
+    description:
+      "Ranks SoundCloud releases by a selected metric and optionally filters by release type. Defaults to catalog releases and the latest available snapshot.",
+    parameters: {
+      type: "object",
+      properties: {
+        metric: {
+          type: "string",
+          enum: [
+            "plays",
+            "likes",
+            "reposts",
+            "comments",
+            "avg_plays",
+          ],
+          description: "Metric used to rank releases.",
+        },
+        release_type: {
+          type: "string",
+          enum: [
+            "catalog",
+            "all",
+            "single",
+            "ep",
+            "va",
+            "podcast",
+            "unknown",
+          ],
+          description: "Release type filter. Defaults to catalog releases.",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 20,
+          description: "Number of releases to return.",
+        },
+        date: {
+          type: "string",
+          description: "Optional snapshot date in YYYY-MM-DD format.",
+        },
+      },
+      required: [],
+    },
+  },
 ];
 
 function validateDate(value: unknown): string {
@@ -302,6 +347,119 @@ export async function getTopArtists(
     data: data ?? [],
   };
 }
+const RELEASE_METRICS = {
+  plays: "total_plays",
+  likes: "total_likes",
+  reposts: "total_reposts",
+  comments: "total_comments",
+  avg_plays: "avg_plays_per_track",
+} as const;
+
+const RELEASE_TYPES = [
+  "catalog",
+  "all",
+  "single",
+  "ep",
+  "va",
+  "podcast",
+  "unknown",
+];
+
+export async function getTopReleases(
+  supabase: DatabaseClient,
+  args: Record<string, unknown> = {},
+) {
+  const metric = args.metric ?? "plays";
+  const limit = args.limit ?? 5;
+  const releaseType = args.release_type ?? "catalog";
+
+  if (
+    typeof metric !== "string" ||
+    !Object.hasOwn(RELEASE_METRICS, metric)
+  ) {
+    throw new ToolInputError("Invalid release metric");
+  }
+
+  if (
+    typeof releaseType !== "string" ||
+    !RELEASE_TYPES.includes(releaseType)
+  ) {
+    throw new ToolInputError("Invalid release type");
+  }
+
+  if (
+    typeof limit !== "number" ||
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > 20
+  ) {
+    throw new ToolInputError("Limit must be between 1 and 20");
+  }
+
+  const column = RELEASE_METRICS[
+    metric as keyof typeof RELEASE_METRICS
+  ];
+
+  const overview = await getOverview(supabase, {
+    date: args.date,
+  });
+
+  const snapshotDate = overview.data?.snapshot_date;
+
+  if (!snapshotDate) {
+    return {
+      source: "analytics_soundcloud_releases",
+      status: "no_data",
+      data: [],
+    };
+  }
+
+  let query = supabase
+    .from("analytics_soundcloud_releases")
+    .select(`
+      release_key,
+      catalog_code,
+      release_name,
+      release_type,
+      total_tracks,
+      tracks_with_plays,
+      total_plays,
+      total_likes,
+      total_reposts,
+      total_comments,
+      avg_plays_per_track
+    `)
+    .eq("snapshot_date", snapshotDate);
+
+  if (releaseType === "catalog") {
+    query = query.like("release_key", "catalog:%");
+  } else if (releaseType !== "all") {
+    query = query.eq("release_type", releaseType);
+  }
+
+  const { data, error } = await query
+    .not(column, "is", null)
+    .order(column, { ascending: false })
+    .order("release_key", { ascending: true })
+    .limit(limit);
+
+  if (error) {
+    throw new Error("Unable to retrieve top releases");
+  }
+
+  return {
+    source: "analytics_soundcloud_releases",
+    snapshot_date: snapshotDate,
+    metric_type: metric === "avg_plays"
+      ? "average_cumulative_plays_per_track"
+      : "cumulative",
+    metric,
+    release_type: releaseType,
+    limit,
+    status: data?.length ? "ok" : "no_data",
+    data: data ?? [],
+  };
+}
 
 export async function executeTool(
   supabase: DatabaseClient,
@@ -347,6 +505,17 @@ export async function executeTool(
       }
 
       return await getTopArtists(supabase, params);
+    }
+    case "get_top_releases": {
+      if (
+        Object.keys(params).some(
+          (key) => !["metric", "release_type", "limit", "date"].includes(key),
+        )
+      ) {
+        throw new ToolInputError("Unsupported argument");
+      }
+
+      return await getTopReleases(supabase, params);
     }
     default:
       throw new ToolInputError("Unknown tool");

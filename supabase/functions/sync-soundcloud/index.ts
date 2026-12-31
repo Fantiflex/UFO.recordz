@@ -1,19 +1,52 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
 
+interface SoundCloudTrack {
+  urn?: string | null;
+  title?: string | null;
+  release_date?: string | null;
+  created_at?: string | null;
+  permalink_url?: string | null;
+  artwork_url?: string | null;
+  duration?: number | null;
 
+  publisher_metadata?: {
+    artist?: string | null;
+  } | null;
+
+  user?: {
+    username?: string | null;
+    avatar_url?: string | null;
+  } | null;
+
+  playback_count?: number | null;
+  likes_count?: number | null;
+  favoritings_count?: number | null;
+  reposts_count?: number | null;
+  comment_count?: number | null;
+  download_count?: number | null;
+}
+
+interface SoundCloudTrackPage {
+  collection?: SoundCloudTrack[];
+  next_href?: string | null;
+}
+
+function hasTrackUrn(
+  track: SoundCloudTrack,
+): track is SoundCloudTrack & { urn: string } {
+  return typeof track.urn === "string" && track.urn.length > 0;
+}
 
 export default {
   fetch: withSupabase(
     { auth: ["secret"] },
-
     async (req, ctx) => {
       try {
-        
         if (req.method !== "POST") {
           return Response.json(
             { error: "Method not allowed" },
-            { status: 405 }
+            { status: 405 },
           );
         }
 
@@ -23,25 +56,24 @@ export default {
         if (apply && body.confirm !== "SYNC_SOUNDCLOUD") {
           return Response.json(
             { error: "Explicit confirmation required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
         // =========================
         // 1. Load SoundCloud secrets
         // =========================
 
-        const soundcloudClientId =
-          Deno.env.get("SOUNDCLOUD_CLIENT_ID")?.trim();
+        const soundcloudClientId = Deno.env.get("SOUNDCLOUD_CLIENT_ID")?.trim();
 
-        const soundcloudClientSecret =
-          Deno.env.get("SOUNDCLOUD_CLIENT_SECRET")?.trim();
+        const soundcloudClientSecret = Deno.env.get("SOUNDCLOUD_CLIENT_SECRET")
+          ?.trim();
 
         if (!soundcloudClientId || !soundcloudClientSecret) {
           return Response.json(
             {
               error: "Missing SoundCloud credentials",
             },
-            { status: 500 }
+            { status: 500 },
           );
         }
 
@@ -50,7 +82,7 @@ export default {
         // =========================
 
         const credentials = btoa(
-          `${soundcloudClientId}:${soundcloudClientSecret}`
+          `${soundcloudClientId}:${soundcloudClientSecret}`,
         );
 
         const tokenResponse = await fetch(
@@ -65,7 +97,7 @@ export default {
             body: new URLSearchParams({
               grant_type: "client_credentials",
             }),
-          }
+          },
         );
 
         if (!tokenResponse.ok) {
@@ -76,7 +108,7 @@ export default {
               error: "Could not get SoundCloud token",
               details,
             },
-            { status: tokenResponse.status }
+            { status: tokenResponse.status },
           );
         }
 
@@ -88,7 +120,7 @@ export default {
             {
               error: "SoundCloud returned no access token",
             },
-            { status: 500 }
+            { status: 500 },
           );
         }
 
@@ -96,11 +128,9 @@ export default {
         // 3. Resolve UFO.recordz profile
         // =========================
 
-        const soundcloudProfileUrl =
-          "https://soundcloud.com/uforecordz";
+        const soundcloudProfileUrl = "https://soundcloud.com/uforecordz";
 
-        const resolveUrl =
-          "https://api.soundcloud.com/resolve?url=" +
+        const resolveUrl = "https://api.soundcloud.com/resolve?url=" +
           encodeURIComponent(soundcloudProfileUrl);
 
         const userResponse = await fetch(resolveUrl, {
@@ -118,7 +148,7 @@ export default {
               error: "Could not resolve UFO.recordz SoundCloud profile",
               details,
             },
-            { status: userResponse.status }
+            { status: userResponse.status },
           );
         }
 
@@ -129,7 +159,7 @@ export default {
             {
               error: "SoundCloud profile has no URN",
             },
-            { status: 500 }
+            { status: 500 },
           );
         }
 
@@ -137,12 +167,13 @@ export default {
         // 4. Fetch ALL tracks
         // =========================
 
-        const tracks: any[] = [];
+        const tracks: SoundCloudTrack[] = [];
 
-        let nextUrl: string | null =
-          `https://api.soundcloud.com/users/${encodeURIComponent(
-            user.urn
-          )}/tracks?limit=100&linked_partitioning=true`;
+        let nextUrl: string | null = `https://api.soundcloud.com/users/${
+          encodeURIComponent(
+            user.urn,
+          )
+        }/tracks?limit=100&linked_partitioning=true`;
 
         while (nextUrl) {
           const tracksResponse: Response = await fetch(nextUrl, {
@@ -160,11 +191,12 @@ export default {
                 error: "Could not fetch SoundCloud tracks",
                 details,
               },
-              { status: tracksResponse.status }
+              { status: tracksResponse.status },
             );
           }
 
-          const tracksData: any = await tracksResponse.json();
+          const tracksData: SoundCloudTrack[] | SoundCloudTrackPage =
+            await tracksResponse.json();
 
           if (Array.isArray(tracksData)) {
             tracks.push(...tracksData);
@@ -182,48 +214,104 @@ export default {
         // =========================
         // 5. Transform SoundCloud data
         // =========================
+        // =========================
+        // Inspect SoundCloud statistics
+        // =========================
 
+        if (body.mode === "inspect_stats") {
+          const fields = [
+            "playback_count",
+            "likes_count",
+            "reposts_count",
+            "comment_count",
+            "download_count",
+            "favoritings_count",
+          ] as const;
+
+          const coverage = Object.fromEntries(
+            fields.map((field) => [
+              field,
+              {
+                available: tracks.filter(
+                  (track) =>
+                    typeof track[field] === "number" &&
+                    Number.isSafeInteger(track[field]) &&
+                    track[field] >= 0,
+                ).length,
+
+                missing: tracks.filter(
+                  (track) => track[field] == null,
+                ).length,
+              },
+            ]),
+          );
+
+          return Response.json({
+            success: true,
+            mode: "inspect_stats",
+            tracks_found: tracks.length,
+
+            available_fields: [
+              ...new Set(
+                tracks.flatMap((track) => Object.keys(track)),
+              ),
+            ].sort(),
+
+            statistics_coverage: coverage,
+
+            sample: tracks.slice(0, 5).map((track) => ({
+              track_id: track.urn,
+              title: track.title,
+
+              ...Object.fromEntries(
+                fields.map((field) => [
+                  field,
+                  track[field] ?? null,
+                ]),
+              ),
+            })),
+          });
+        }
         const releases = tracks
-          .filter((track: any) => track.urn)
-          .map((track: any) => {
-            const artist =
-              track.publisher_metadata?.artist ??
+          .filter(hasTrackUrn)
+          .map((track) => {
+            const artist = track.publisher_metadata?.artist ??
               track.user?.username ??
               "UFO.recordz";
 
-            const releaseDate =
-              (track.release_date ?? track.created_at)
-                ?.split("T")[0] ?? null;
+            const releaseDate = (track.release_date ?? track.created_at)
+              ?.split("T")[0] ?? null;
             const title = track.title ?? "Untitled";
 
             const catalogMatch = title.match(
-              /\[(UFO(?:VA|EP)?(\d{3}))\]/i
+              /\[(UFO(?:VA|EP)?(\d{3}))\]/i,
             );
 
             const catalogCode = catalogMatch
               ? catalogMatch[1].toUpperCase()
               : null;
 
-            const catalogNumber = catalogMatch
-              ? Number(catalogMatch[2])
-              : null;
+            const catalogNumber = catalogMatch ? Number(catalogMatch[2]) : null;
 
-            const releaseType =
-              catalogCode?.startsWith("UFOVA") ? "va" :
-              catalogCode?.startsWith("UFOEP") ? "ep" :
-              catalogCode ? "single" :
-              /^UFO Podcast \d+/i.test(title) ? "podcast" :
-              "unknown";
-            
+            const releaseType = catalogCode?.startsWith("UFOVA")
+              ? "va"
+              : catalogCode?.startsWith("UFOEP")
+              ? "ep"
+              : catalogCode
+              ? "single"
+              : /^UFO Podcast \d+/i.test(title)
+              ? "podcast"
+              : "unknown";
+
             // Metadata quality indicators — not stored in Supabase.
-            
+
             return {
               has_artist: Boolean(track.publisher_metadata?.artist?.trim()),
               has_title: Boolean(track.title?.trim()),
               has_artwork: Boolean(track.artwork_url),
-              has_release_date: Boolean(track.release_date),  
+              has_release_date: Boolean(track.release_date),
               "track_id": track.urn,
-              
+
               "catalog_code": catalogCode,
               "catalog_number": catalogNumber,
               "artist": artist,
@@ -236,27 +324,22 @@ export default {
 
               // SoundCloud duration is in milliseconds.
               // Store length in seconds.
-              "duration_seconds":
-                typeof track.duration === "number"
-                  ? track.duration / 1000
-                  : null,
+              "duration_seconds": typeof track.duration === "number"
+                ? track.duration / 1000
+                : null,
 
               "soundcloud_url": track.permalink_url ?? null,
-              
 
               // Artwork from SoundCloud.
               // Fallback to the profile image if no track artwork exists.
-              "artwork_url":
-                track.artwork_url ??
+              "artwork_url": track.artwork_url ??
                 track.user?.avatar_url ??
                 null,
               "release_type": releaseType,
-
               // Manual fields
             };
           });
 
-        
         // =========================
         // 6. Synchronize releases
         // =========================
@@ -280,10 +363,9 @@ export default {
           }>;
         };
 
-        const { data: existing, error: readError } =
-          await ctx.supabaseAdmin
-            .from("releases")
-            .select(`
+        const { data: existing, error: readError } = await ctx.supabaseAdmin
+          .from("releases")
+          .select(`
               track_id,
               catalog_code,
               catalog_number,
@@ -300,7 +382,7 @@ export default {
         if (readError) throw readError;
 
         const existingById = new Map(
-          (existing ?? []).map((row) => [row.track_id, row])
+          (existing ?? []).map((row) => [row.track_id, row]),
         );
 
         const toInsert: Release[] = [];
@@ -331,9 +413,9 @@ export default {
           const changes: PendingUpdate["changes"] = {};
 
           // Compare synchronized fields only.
-          for (const field of Object.keys(candidate) as
-            (keyof ReleasePatch)[]) {
-
+          for (
+            const field of Object.keys(candidate) as (keyof ReleasePatch)[]
+          ) {
             const nextValue = candidate[field];
             const currentValue = current[field];
 
@@ -395,6 +477,35 @@ export default {
           .map((release) => release.track_name);
 
         // Preview only — no database writes.
+        // =========================
+        // Prepare daily analytics snapshots
+        // =========================
+
+        const collectedAt = new Date().toISOString();
+        const snapshotDate = collectedAt.slice(0, 10);
+
+        const normalizeCount = (value: unknown): number | null => {
+          return typeof value === "number" &&
+              Number.isSafeInteger(value) &&
+              value >= 0
+            ? value
+            : null;
+        };
+
+        const snapshots = tracks
+          .filter(hasTrackUrn)
+          .map((track) => ({
+            track_id: track.urn,
+            snapshot_date: snapshotDate,
+
+            playback_count: normalizeCount(track.playback_count),
+            likes_count: normalizeCount(track.favoritings_count),
+            reposts_count: normalizeCount(track.reposts_count),
+            comment_count: normalizeCount(track.comment_count),
+            download_count: normalizeCount(track.download_count),
+
+            collected_at: collectedAt,
+          }));
         if (!apply) {
           return Response.json({
             success: true,
@@ -415,6 +526,9 @@ export default {
               catalog_code: release.catalog_code,
               catalog_number: release.catalog_number,
             })),
+            snapshot_date: snapshotDate,
+            snapshots_prepared: snapshots.length,
+            snapshot_sample: snapshots.slice(0, 3),
           });
         }
 
@@ -436,7 +550,42 @@ export default {
 
           if (error) throw error;
         }
+        // =========================
+        // Store daily analytics snapshots
+        // =========================
 
+        let snapshotsInserted = 0;
+        let intradaySnapshotsInserted = 0;
+
+        if (snapshots.length > 0) {
+          // Store daily snapshots
+          const { data: insertedSnapshots, error: snapshotError } = await ctx
+            .supabaseAdmin
+            .from("soundcloud_track_daily")
+            .upsert(snapshots, {
+              onConflict: "track_id,snapshot_date",
+              ignoreDuplicates: true,
+            })
+            .select("track_id");
+
+          if (snapshotError) throw snapshotError;
+
+          snapshotsInserted = insertedSnapshots?.length ?? 0;
+
+          // Store intraday snapshots
+          const { data: insertedIntraday, error: intradayError } = await ctx
+            .supabaseAdmin
+            .from("soundcloud_track_intraday")
+            .upsert(snapshots, {
+              onConflict: "track_id,snapshot_slot",
+              ignoreDuplicates: true,
+            })
+            .select("track_id");
+
+          if (intradayError) throw intradayError;
+
+          intradaySnapshotsInserted = insertedIntraday?.length ?? 0;
+        }
         // =========================
         // 7. Success
         // =========================
@@ -449,22 +598,25 @@ export default {
           inserted: toInsert.length,
           updated: toUpdate.length,
           unchanged,
+          snapshot_date: snapshotDate,
+          snapshots_prepared: snapshots.length,
+          snapshots_inserted: snapshotsInserted,
+          snapshots_skipped: snapshots.length - snapshotsInserted,
+          intraday_snapshots_inserted: intradaySnapshotsInserted,
+          intraday_snapshots_skipped: snapshots.length -
+            intradaySnapshotsInserted,
         });
-
       } catch (error) {
         console.error("SoundCloud sync error:", error);
 
         return Response.json(
           {
             error: "Unexpected error",
-            details:
-              error instanceof Error
-                ? error.message
-                : String(error),
+            details: error instanceof Error ? error.message : String(error),
           },
-          { status: 500 }
+          { status: 500 },
         );
       }
-    }
+    },
   ),
 };
